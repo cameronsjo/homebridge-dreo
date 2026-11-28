@@ -602,6 +602,16 @@ export class FanAccessory extends BaseAccessory {
   }
 
   private setSpeedSequence(converted: number): Promise<readonly DreoState[]> {
+    // Skip the redundant power-on step when the fan is already on, halving
+    // confirmation latency and REST state reads on speed adjustments.
+    if (this.currState.on) {
+      return this.controlAndConfirmSequence([
+        {
+          command: { windlevel: converted },
+          expectedState: { windlevel: converted },
+        },
+      ]);
+    }
     return this.controlAndConfirmSequence(
       [
         {
